@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import dynamic from 'next/dynamic';
 
-const ThreeGame = dynamic(() => import('../components/ThreeGame'), {
+const BabylonGame = dynamic(() => import('../components/BabylonGame'), {
   ssr: false,
 });
 
@@ -100,12 +100,12 @@ export default function Home() {
   };
 
   // Completed move from GameCanvas
-  const handleMoveComplete = (nextBoard: BoardState) => {
+  const handleMoveComplete = (nextBoard: BoardState, fromIdx: number) => {
     if (!isMuted) playPourSound(0.4);
     // Push previous state to history
     setHistory(prev => [...prev, board]);
     setBoard(nextBoard);
-    setSelectedBottle(null);
+    setSelectedBottle(prev => prev === fromIdx ? null : prev);
     setActiveHint(null);
   };
 
@@ -313,7 +313,7 @@ export default function Home() {
 
       {/* Game Canvas Area */}
       <main className="flex-1 w-full max-w-md min-h-0 flex flex-col justify-center items-center">
-        <ThreeGame
+        <BabylonGame
           board={board}
           selectedBottle={selectedBottle}
           onBottleClick={handleBottleClick}
