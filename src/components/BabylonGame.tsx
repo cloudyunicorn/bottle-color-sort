@@ -165,7 +165,8 @@ export default function BabylonGame({
 
     function setupLayout() {
       setupLayoutRef.current = setupLayout;
-      // Clean up previous meshes
+      // Save old base positions to adjust spring targets relatively
+      const oldBasePositions = [...basePositions];
       bottleRoots.forEach((root) => root.dispose());
       bottleRoots = [];
       basePositions = [];
@@ -203,9 +204,21 @@ export default function BabylonGame({
         const basePos = new Vector3(posX, posY, 0);
         basePositions.push(basePos);
 
+        const oldBasePos = oldBasePositions[i];
+        if (!bottleSprings[i]) {
+          bottleSprings[i] = { y: basePos.y, vy: 0, scale: 1, scaleV: 0 };
+        } else if (oldBasePos) {
+          const diffY = basePos.y - oldBasePos.y;
+          bottleSprings[i].y += diffY;
+        } else {
+          bottleSprings[i].y = basePos.y;
+          bottleSprings[i].vy = 0;
+        }
+
         // Root node
         const bottleRoot = MeshBuilder.CreateBox(`bottle_${i}`, { size: 0.01 }, scene);
         bottleRoot.position.copyFrom(basePos);
+        bottleRoot.position.y = bottleSprings[i].y;
         bottleRoot.isVisible = false;
 
         // Pivot pivot node at the mouth center
@@ -341,12 +354,7 @@ export default function BabylonGame({
         hoverRing.material = hoverMat;
         hoverRing.name = 'hover_ring';
 
-        // Init spring state
-        if (!bottleSprings[i]) {
-          bottleSprings[i] = { y: basePos.y, vy: 0, scale: 1, scaleV: 0 };
-        } else {
-          bottleSprings[i].y = basePos.y;
-        }
+
 
         bottleRoots.push(bottleRoot);
       }
@@ -622,6 +630,13 @@ export default function BabylonGame({
             case 'return':
               const { nextBoard } = executePour(stateRef.current.board, anim.fromIdx, anim.toIdx);
               onMoveComplete(nextBoard, anim.fromIdx);
+              
+              // Reset the source bottle's spring state to match its landed base position
+              if (bottleSprings[anim.fromIdx]) {
+                bottleSprings[anim.fromIdx].y = basePositions[anim.fromIdx].y;
+                bottleSprings[anim.fromIdx].vy = 0;
+              }
+
               activeAnim = null;
               if (stateRef.current.selectedBottle === anim.fromIdx) {
                 onBottleClick(-1);
